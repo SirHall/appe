@@ -11,7 +11,8 @@ public class InternalBallistics {
 
 
     /// <summary>
-    /// Gets the recoil velocity.
+    /// Gets the recoil velocity using conservation of momentum.
+    /// Propellant gas velocity is approximated as half of muzzle velocity.
     /// </summary>
     /// <returns>The recoil velocity.</returns>
     /// <param name="projectileMass">Projectile mass in kg.</param>
@@ -24,12 +25,11 @@ public class InternalBallistics {
         float launcherMass,
         float muzzleVelocity
     ) {
+        // Conservation of momentum: launcher_mass * recoil_vel = proj_mass * muzzle_vel + prop_mass * gas_vel
+        // Gas velocity is typically approximated as ~0.5 * muzzle velocity
         return
-            Mathf.Sqrt(
-            ((projectileMass + propellantMass)
-            * muzzleVelocity * muzzleVelocity)
-            / launcherMass
-        );
+            (projectileMass * muzzleVelocity + 0.5f * propellantMass * muzzleVelocity)
+            / launcherMass;
     }
 
 

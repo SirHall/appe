@@ -71,4 +71,14 @@ public class ProjectileEnvironmentData : ScriptableObject
     public float planetaryMass = 5.972E24f;
 
     const float gravitationalConstant = 6.67408E-11f;
+
+    /// <summary>
+    /// Speed of sound in air at a given altitude, derived from temperature.
+    /// Uses the approximation c = sqrt(gamma * R * T) for dry air.
+    /// </summary>
+    public float GetSpeedOfSound(float altitude) {
+        float temperature = ProjectileAffectors.AltitudeAirTemperature(altitude);
+        // gamma (ratio of specific heats for air) = 1.4, R (specific gas constant for dry air) = 287.05
+        return Mathf.Sqrt(1.4f * 287.05f * temperature);
+    }
 }

@@ -37,6 +37,7 @@ public class VirtualPhysicsTransform : ICloneable {
 		prevRotVel = fromData.prevRotVel;
 
 		mass = fromData.mass;
+		accel = fromData.accel;
 	}
 
 	#region Private Vars
@@ -58,6 +59,10 @@ public class VirtualPhysicsTransform : ICloneable {
 	[SerializeField]
 	float
 		mass = 1.0f;
+
+	// Accumulated acceleration for Velocity Verlet integration.
+	// Forces are accumulated here during PrePhysics, then applied in Tick.
+	Vector3 accel = Vector3.zero;
 
 	#endregion
 
@@ -137,7 +142,12 @@ public class VirtualPhysicsTransform : ICloneable {
 		prevRot = rot;
 		prevRotVel = rotVel;
 
-		pos += vel * deltaTime;
+		// Velocity Verlet integration:
+		// pos uses second-order correction for better trajectory accuracy
+		pos += vel * deltaTime + 0.5f * accel * deltaTime * deltaTime;
+		vel += accel * deltaTime;
+		accel = Vector3.zero;
+
 		rot *= Quaternion.LerpUnclamped(Quaternion.identity, RotationalVelocity, deltaTime);
 
 	}
@@ -156,17 +166,20 @@ public class VirtualPhysicsTransform : ICloneable {
 
 	#region Physics
 
+	/// <summary>
+	/// Adds a force to this physics body.
+	/// For Acceleration/Force modes, the force is accumulated and applied during Tick()
+	/// using Velocity Verlet integration. The deltaTime parameter is ignored for these
+	/// modes as dt is applied during integration.
+	/// Impulse/VelocityChange are applied immediately.
+	/// </summary>
 	public void AddForce(Vector3 force, ForceMode mode = ForceMode.Force, float deltaTime = float.NaN) {
-		if (float.IsNaN(deltaTime))
-			deltaTime = Time.deltaTime;
-
-		//Debug.Log($"deltaTime: {deltaTime}, force: {force}");
 		switch (mode) {
 			case ForceMode.Acceleration:
-				vel += force * deltaTime;
+				accel += force;
 				return;
 			case ForceMode.Force:
-				vel += (force / mass) * deltaTime;
+				accel += force / mass;
 				return;
 			case ForceMode.Impulse:
 				vel += force / mass;

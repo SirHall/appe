@@ -1,12 +1,9 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-//[CreateAssetMenu(fileName = "DragWindCubedAffector", menuName = "AProjectiles/Affectors/CubedDragWindAffector")]
 [System.Serializable]
 public class Affector_WindDragCubed : AffectorBase {
-	//public Affector_WindDragCubed() : base()
-	//{ }
 
 	#region Settings
 
@@ -33,7 +30,6 @@ public class Affector_WindDragCubed : AffectorBase {
 			(Application.isPlaying ? ProjectileEnvironment.instance.environment.windVelocity : Vector3.positiveInfinity)
 			:
 			this.windVelocity;
-
 	}
 
 	#endregion
@@ -42,16 +38,29 @@ public class Affector_WindDragCubed : AffectorBase {
 
 	public DirectionalDragCube directionDragCube = new DirectionalDragCube();
 
-	//{TODO}Update this to use the DirectionalDragCube
-	public override void Tick_PostPhysics(float deltaTime) {
-		proj.physicsTransform.AddForce(
+	public override void Tick_PrePhysics(float deltaTime) {
+		ProjectileData projData = proj.projectileData;
+		VirtualPhysicsTransform pt = proj.physicsTransform;
+
+		float altitude = pt.Position.y;
+
+		// Use Mach-dependent drag coefficient when advanced drag model is available
+		float cd;
+		if (projData.useAdvancedDragModel && projData.isGraphGenerated) {
+			float speedOfSound = GetSpeedOfSound(altitude);
+			float mach = pt.Velocity.magnitude / speedOfSound;
+			cd = projData.GetDragCoefficient(mach);
+		} else {
+			cd = projData.dragCoefficient;
+		}
+
+		pt.AddForce(
 			GetDragAndWindAcceleration(
-					proj.physicsTransform.Velocity, proj.physicsTransform.Position.y,
-					proj.projectileData.dragCoefficient,
-					proj.projectileData.CrossSectionalArea,
-					proj.projectileData.bulletMass),
-			ForceMode.Acceleration,
-			deltaTime
+					pt.Velocity, altitude,
+					cd,
+					projData.CrossSectionalArea,
+					projData.bulletMass),
+			ForceMode.Acceleration
 			);
 	}
 
@@ -60,17 +69,21 @@ public class Affector_WindDragCubed : AffectorBase {
 	public Vector3 GetDragAndWindAcceleration(
 		Vector3 velocity, float altitude,
 		float dragCoefficient, float crossSectionalArea, float projectileMass) {
-		Vector3 velDiff = windVelocity - velocity;
+		Vector3 velRelative = GetwindVelocity() - velocity;
 
+		// Drag acts along the relative velocity vector using its magnitude squared
+		float speed = velRelative.magnitude;
+		if (speed < 0.0001f)
+			return Vector3.zero;
+
+		// F_drag = 0.5 * rho * Cd * A * |v_rel|^2 * direction(v_rel)
+		// Since velRelative already has the direction and one factor of speed,
+		// we multiply by speed (not speed^2) and by velRelative (not normalized)
+		// a_drag = F_drag / m
 		return
-			GetAirDensity(altitude) * dragCoefficient * crossSectionalArea *
-			new Vector3(
-				Mathf.Sign(velDiff.x) * velDiff.x * velDiff.x,
-				Mathf.Sign(velDiff.y) * velDiff.y * velDiff.y,
-				Mathf.Sign(velDiff.z) * velDiff.z * velDiff.z
-				)
-				/ (2 * projectileMass);
-
+			(GetAirDensity(altitude) * dragCoefficient * crossSectionalArea * speed)
+			/ (2 * projectileMass)
+			* velRelative;
 	}
 
 	float GetAirDensity(float altitude) {
@@ -78,7 +91,13 @@ public class Affector_WindDragCubed : AffectorBase {
 			useEnvironmentSettings ?
 			ProjectileEnvironment.instance.environment.GetAirDensity(altitude) :
 			airDensity;
+	}
 
+	float GetSpeedOfSound(float altitude) {
+		return
+			useEnvironmentSettings ?
+			ProjectileEnvironment.instance.environment.GetSpeedOfSound(altitude) :
+			343.0f;
 	}
 
 	#endregion

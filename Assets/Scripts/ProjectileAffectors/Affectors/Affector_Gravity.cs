@@ -16,12 +16,10 @@ public class Affector_Gravity : AffectorBase {
 
 	public Vector3 Gravity => useAdvancedGravity ? GetGravity(proj.physicsTransform.Position.y) : gravity;
 
-	public override void Tick_PostPhysics(float deltaTime) {
-		//Debug.Log($"Gravity is running {gravity * deltaTime}");
+	public override void Tick_PrePhysics(float deltaTime) {
 		proj.physicsTransform.AddForce(
 			Gravity,
-			ForceMode.Acceleration,
-			deltaTime
+			ForceMode.Acceleration
 			);
 	}
 
