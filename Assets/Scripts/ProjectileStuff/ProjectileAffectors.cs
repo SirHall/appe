@@ -124,15 +124,15 @@ public class ProjectileAffectors : MonoBehaviour
 		// https://www.brisbanehotairballooning.com.au/calculate-air-density/
 
 		return (0.99999683f + dewPointTemperature * //0
-		(-0.90826951f * (10 ^ -2) + dewPointTemperature * //1
-		(0.78736169f * (10 ^ -4) + dewPointTemperature * //2
-		(-0.61117958f * (10 ^ -6) + dewPointTemperature * //3
-		(0.43884187f * (10 ^ -8) + dewPointTemperature * //4
-		(-0.29883885f * (10 ^ -10) + dewPointTemperature * //5
-		(0.21874425f * (10 ^ -12) + dewPointTemperature * //6
-		(-0.17892321f * (10 ^ -14) + dewPointTemperature * //7
-		(0.11112018f * (10 ^ -16) + dewPointTemperature * //8
-		(-0.30994571f * (10 ^ -19)))))))))));
+		(-0.90826951e-2f + dewPointTemperature * //1
+		(0.78736169e-4f + dewPointTemperature * //2
+		(-0.61117958e-6f + dewPointTemperature * //3
+		(0.43884187e-8f + dewPointTemperature * //4
+		(-0.29883885e-10f + dewPointTemperature * //5
+		(0.21874425e-12f + dewPointTemperature * //6
+		(-0.17892321e-14f + dewPointTemperature * //7
+		(0.11112018e-16f + dewPointTemperature * //8
+		(-0.30994571e-19f))))))))));
 	}
 
 	#endregion

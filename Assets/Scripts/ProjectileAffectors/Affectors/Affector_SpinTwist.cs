@@ -1,63 +1,59 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-//[CreateAssetMenu(fileName = "SpinTwistAffector", menuName = "AProjectiles/Affectors/SpinTwistAffector")]
 [System.Serializable]
 public class Affector_SpinTwist : AffectorBase
 {
-	//public Affector_SpinTwist() : base()
-	//{
-	//}
+	// Cumulative time of flight, needed for the empirical spin drift formula
+	float totalTOF = 0.0f;
 
-	public override void Tick_PostPhysics(float deltaTime)
+	public override void Tick_PrePhysics(float deltaTime)
 	{
-		Vector3 pos = proj.physicsTransform.Position;
+		float stability = GetMillerStability(
+			proj.projectileData.bulletMass,
+			proj.projectileData.bulletDiameter,
+			proj.projectileData.bulletLength,
+			proj.physicsTransform.SpinVelocity
+		);
 
-		pos +=
+		float twist = proj.physicsTransform.SpinVelocity;
+		float lateralAccel = GetSpinDriftAcceleration(stability, totalTOF, deltaTime, twist);
+
+		// Apply spin drift as a lateral acceleration perpendicular to velocity
+		Vector3 driftDirection =
 			Quaternion.FromToRotation(Vector3.forward, proj.physicsTransform.Velocity.normalized) *
-			new Vector3(
-				GetSpinDrift(
-						GetMillerStability(
-							proj.projectileData.bulletMass,
-							proj.projectileData.bulletDiameter,
-							proj.projectileData.bulletLength,
-							proj.physicsTransform.SpinVelocity
-							),
-					deltaTime,
-					proj.physicsTransform.SpinVelocity),
-				0, 0);
-		//proj.physicsTransform.Position = pos;
+			Vector3.right;
+
+		proj.physicsTransform.AddForce(
+			driftDirection * lateralAccel,
+			ForceMode.Acceleration
+		);
+
+		totalTOF += deltaTime;
 	}
 
 	#region Related Methods
 
-	public float GetSpinDrift(float millerStability, float deltaTime, float twist)
+	/// <summary>
+	/// Computes the lateral acceleration due to spin drift by differentiating
+	/// the empirical drift formula: D(t) = 0.03175 * (SG + 1.2) * t^1.83
+	/// Derivative: a(t) = 0.03175 * (SG + 1.2) * 1.83 * t^0.83
+	/// </summary>
+	public float GetSpinDriftAcceleration(float millerStability, float tof, float deltaTime, float twist)
 	{
-		// For the source of this equation please visit
-		// https://loadoutroom.com/13415/reaper-tips-spin-drift-coriolis-effect/
+		if (tof < 0.0001f)
+			return 0.0f;
 
-		//Please note that, when viewed from the rear:
-		//The bullet will drift to the right if spinning clockwise
-		//The bullet will drift to the left if spinning anticlockwise
-		//If this is being calculated on a bullet each physics tick,
-		//TOF can be replaced by the time delta between those ticks
-
-		//The 'SG' value can be calculated using the 'MillerStability()' function
-		//(Multiplied by 0.0254 to convert from inches to metres)
-
-		return 0.03175f * (millerStability + 1.2f) * Mathf.Pow(deltaTime, 1.83f) * Mathf.Sign(twist);
-
+		// Analytical derivative of the empirical drift displacement formula
+		// (multiplied by 0.0254 to convert from inches to metres, then divided out by the
+		// empirical constant which was already adjusted — the 0.03175 already includes this)
+		return 0.03175f * (millerStability + 1.2f) * 1.83f * Mathf.Pow(tof, 0.83f) * Mathf.Sign(twist);
 	}
 
-	float l, t; //Only initialize these once
-
-	//Add in multiple stability methods
-
 	/// <summary>
-	/// Millers the stability.
+	/// Computes gyroscopic stability using the Miller twist rule.
 	/// </summary>
-	/// <returns>The gyrospoic stability of the bullet.</returns>
 	/// <param name="bulletMass">Bullet mass (kg).</param>
 	/// <param name="bulletDiameter">Bullet diameter (meters).</param>
 	/// <param name="bulletLength">Bullet length (meters).</param>
@@ -67,18 +63,14 @@ public class Affector_SpinTwist : AffectorBase
 		// Equation data taken from:
 		// https://en.wikipedia.org/wiki/Miller_twist_rule#References
 
-
-		//Firstly, convert the inputted SI values into their imperial counterparts (For the equation)
+		// Convert SI values into their imperial counterparts (for the equation)
 		bulletMass *= 15432.4f; //kg to grains
 		bulletDiameter *= 39.3701f; //metres to inches
 		bulletLength *= 39.3701f; //metres to inches
 		twist *= 39.3701f; //metres to inches
 
-		//BulletLength(calibers) = BulletLength(inches) / BulletDiameter(inches)
-		//Twist(calibers ber turn) = Twist(inches per turn) / BulletDiameter(inches)
-
-		l = bulletLength / bulletDiameter;
-		t = twist / bulletDiameter;
+		float l = bulletLength / bulletDiameter;
+		float t = twist / bulletDiameter;
 
 		return
 			(30 * bulletMass) /
@@ -89,7 +81,6 @@ public class Affector_SpinTwist : AffectorBase
 				(1 + (l * l))
 			);
 	}
-
 
 	#endregion
 

@@ -9,12 +9,11 @@ public class Affector_Coriolis : AffectorBase
 	//public Affector_Coriolis() : base()
 	//{ }
 
-	public override void Tick_PostPhysics(float deltaTime)
+	public override void Tick_PrePhysics(float deltaTime)
 	{
 		proj.physicsTransform.AddForce(
 			GetCoriolisAcceleration(proj.physicsTransform.Velocity),
-			ForceMode.Acceleration,
-			deltaTime
+			ForceMode.Acceleration
 		);
 	}
 

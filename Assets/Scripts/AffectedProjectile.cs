@@ -21,6 +21,7 @@ public class AffectedProjectile : ICloneable {
 	public TerminalBallisticDetector terminalDetector = new TerminalBallisticDetector();
 
 	public float aliveVelocity = 0.01f; //When below this velocity, this projectile is dead
+	public float minimumAltitude = -10f; //Kill projectile below this altitude
 
 	public bool Active { get; set; } = false;
 
@@ -32,7 +33,7 @@ public class AffectedProjectile : ICloneable {
 	public Affector_Gravity affGravity = new Affector_Gravity();
 	public Affector_Coriolis affCoriolis = new Affector_Coriolis();
 	public Affector_SpinTwist affSpinTwist = new Affector_SpinTwist();
-	public Affector_WindDrag affWindDrag = new Affector_WindDrag();
+	public Affector_WindDragCubed affWindDrag = new Affector_WindDragCubed();
 
 	public Default_TerminalCalculator termCalc = new Default_TerminalCalculator();
 
@@ -103,7 +104,8 @@ public class AffectedProjectile : ICloneable {
 	}
 
 	public virtual bool IsDead() {
-		return physicsTransform.Velocity.magnitude < aliveVelocity || physicsTransform.Position.y < -10;
+		return physicsTransform.Velocity.sqrMagnitude < aliveVelocity * aliveVelocity
+			|| physicsTransform.Position.y < minimumAltitude;
 	}
 
 	public virtual object Clone() {
@@ -115,7 +117,7 @@ public class AffectedProjectile : ICloneable {
 		newProj.affGravity = affGravity.Clone() as Affector_Gravity;
 		newProj.affCoriolis = affCoriolis.Clone() as Affector_Coriolis;
 		newProj.affSpinTwist = affSpinTwist.Clone() as Affector_SpinTwist;
-		newProj.affWindDrag = affWindDrag.Clone() as Affector_WindDrag;
+		newProj.affWindDrag = affWindDrag.Clone() as Affector_WindDragCubed;
 		newProj.termCalc = termCalc.Clone() as Default_TerminalCalculator;
 
 

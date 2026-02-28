@@ -44,11 +44,14 @@ public class Default_TerminalCalculator : TerminalBallisticCalculator {
 		//$$stoppingDist=\sqrt[3]{\frac{projMass * initVel^2}{targetDensity*projCrossArea * projDragCoefficient}} $$
 		//Heavily simplified model
 
+		float speedOfSound = ProjectileEnvironment.instance.environment.GetSpeedOfSound(physicsTransform.Position.y);
+		float mach = physicsTransform.Velocity.magnitude / speedOfSound;
+
 		float stoppingDist =
 			Mathf.Pow( //3rd root
-				(projData.bulletMass * physicsTransform.VelocityMagnitude * physicsTransform.VelocityMagnitude) //{TODO} Make velocity relative to target
+				(projData.bulletMass * physicsTransform.VelocityMagnitude * physicsTransform.VelocityMagnitude)
 				/
-				(targetDensity * projData.CrossSectionalArea * projData.GetDragCoefficient(physicsTransform.Velocity.magnitude / 343.0f)) //{TODO} Rewrite correctly!
+				(targetDensity * projData.CrossSectionalArea * projData.GetDragCoefficient(mach))
 				, (1.0f / 3.0f)
 			);
 
@@ -60,8 +63,7 @@ public class Default_TerminalCalculator : TerminalBallisticCalculator {
 		ProjectileData projData = penData.projectile.projectileData;
 		VirtualPhysicsTransform physicsTransform = penData.projectile.physicsTransform;
 		float targetDensity = 1000.0f; //{TODO} Hook this up
-
-		//343.0f - Temporary hardcoded value - 1 mach in air ~= 343 m/s
+		float speedOfSound = ProjectileEnvironment.instance.environment.GetSpeedOfSound(physicsTransform.Position.y);
 
 		ThicknessData objectThickness =
 			ProjectileHelper.FindThickness(
@@ -93,7 +95,7 @@ public class Default_TerminalCalculator : TerminalBallisticCalculator {
 				(
 					(
 						 projData.CrossSectionalArea *
-						 projData.GetDragCoefficient(physicsTransform.Velocity.magnitude / 343.0f) *
+						 projData.GetDragCoefficient(physicsTransform.Velocity.magnitude / speedOfSound) *
 						 targetDensity *
 						 objectThickness.thickness * objectThickness.thickness * objectThickness.thickness
 					)
@@ -127,8 +129,7 @@ public class Default_TerminalCalculator : TerminalBallisticCalculator {
 		penData.projectile.physicsTransform.Position = penData.hitInfo.point + (penData.hitInfo.normal * 0.01f);
 		//{TODO} Tie this up together with how much energy we lose to the rigidbody
 		//Restitution dependant richochet
-		PhysicMaterial physMat =
-			penData.hitInfo.collider.gameObject.GetComponent<BoxCollider>().material;
+		PhysicMaterial physMat = penData.hitInfo.collider.sharedMaterial;
 		penData.projectile.physicsTransform.Velocity =
 			(physMat == null)
 			? //If the hit object does not have a physics material, then just do a normal reflect
